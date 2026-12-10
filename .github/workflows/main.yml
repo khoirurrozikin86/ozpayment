@@ -25,6 +25,18 @@ jobs:
 
           echo "=== UPDATE SOURCE ==="
           git -c safe.directory=/var/www/laravel fetch origin add_payment
+
+          if git -c safe.directory=/var/www/laravel cat-file -e origin/add_payment:.env 2>/dev/null; then
+            echo "::error::Deploy stopped because the target branch tracks .env."
+            exit 1
+          fi
+          if [[ ! -r .env ]]; then
+            echo "::error::Deploy requires a readable .env on the server."
+            exit 1
+          fi
+          if git -c safe.directory=/var/www/laravel ls-files --error-unmatch -- .env >/dev/null 2>&1; then
+            git -c safe.directory=/var/www/laravel rm --cached --force -- .env
+          fi
           git -c safe.directory=/var/www/laravel reset --hard origin/add_payment
 
           echo "=== INSTALL DEPENDENCIES ==="
