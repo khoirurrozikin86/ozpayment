@@ -239,8 +239,8 @@
                             </li>
                             <li class="nav-item">
                                 <a href="{{ route('super.payments.lookup') }}"
-                                    class="nav-link {{ request()->routeIs('super.payments.lookup') ? 'active' : '' }}">
-                                    <i data-feather="search" class="icon-sm"></i>
+                                    class="nav-link d-flex align-items-center gap-2 {{ request()->routeIs('super.payments.lookup') ? 'active' : '' }}">
+                                    <i data-feather="credit-card" class="icon-sm flex-shrink-0" aria-hidden="true"></i>
                                     <span>Pembayaran</span>
                                 </a>
                             </li>

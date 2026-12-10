@@ -3,7 +3,7 @@ name: Laravel Deploy
 on:
   push:
     branches:
-      - main
+      - add_payment
 
 permissions:
   contents: read
@@ -24,8 +24,8 @@ jobs:
           cd /var/www/laravel
 
           echo "=== UPDATE SOURCE ==="
-          git fetch origin main
-          git reset --hard origin/main
+          git fetch origin add_payment
+          git reset --hard origin/add_payment
 
           echo "=== INSTALL DEPENDENCIES ==="
           composer install --no-dev --optimize-autoloader --no-interaction
