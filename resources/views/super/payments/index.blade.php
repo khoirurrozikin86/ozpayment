@@ -44,6 +44,9 @@
                             <button class="btn btn-outline-secondary btn-sm" id="btnReset">Reset</button>
                         </div>
                         <div class="ms-auto">
+                            @hasanyrole('admin|super_admin')
+                                <a href="{{ route('super.payments.annual') }}" class="btn btn-outline-primary btn-sm">Rekap Tahunan</a>
+                            @endhasanyrole
                             <a href="javascript:void(0)" id="btnExport" class="btn btn-outline-secondary btn-sm">Export
                                 Excel</a>
                         </div>

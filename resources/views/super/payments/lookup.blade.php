@@ -116,9 +116,10 @@
 
             $(document).on('click', '.btn-pay-now', function() {
                 const tagihanId = $(this).data('tagihan-id');
-                const amount = $(this).data('amount'); // default isi nilai jumlah tagihan
+                const amount = $(this).data('amount');
                 $('#pay_tagihan_id').val(tagihanId);
-                $('#pay_amount').val(amount);
+                $('#pay_amount').attr('max', amount).val(amount);
+                $('#pay_method').val('cash');
                 $('#pay_paid_at').val((new Date()).toISOString().slice(0, 10));
                 bsPayModal.show();
             });

@@ -23,7 +23,10 @@
                                 Excel</a>
                         </div>
 
-                        <div class="">
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" id="btnBroadcastSelected" class="btn btn-outline-success btn-sm">
+                                Broadcast Tagihan
+                            </button>
                             <button id="btnPaySelected" class="btn btn-success btn-sm">
                                 Bayar Terpilih
                             </button>
@@ -44,7 +47,7 @@
                                     <th>Server</th>
                                     <th>Bulan</th>
                                     <th>Tahun</th>
-                                    <th>Jumlah</th>
+                                    <th>Sisa Tagihan</th>
                                     <th>Status</th>
                                     <th>Tgl Bayar</th>
                                     <th>Updated</th>
@@ -54,6 +57,23 @@
                         </table>
                     </div>
 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="broadcastModal" tabindex="-1" aria-labelledby="broadcastTitle"
+        data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="broadcastTitle" class="modal-title">Broadcast Tagihan WhatsApp</h5>
+                </div>
+                <div id="broadcastRecipients" class="modal-body"></div>
+                <div class="modal-footer">
+                    <button type="button" id="btnCloseBroadcast" class="btn btn-outline-secondary btn-sm"
+                        data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" id="btnSendBroadcast" class="btn btn-success btn-sm" hidden>Kirim Broadcast</button>
                 </div>
             </div>
         </div>
@@ -87,9 +107,9 @@
                     </div>
 
                     <div class="mb-2">
-                        <label>Metode</label>
-                        <select class="form-select" name="method" required>
-                            <option value="cash">Cash</option>
+                        <label for="pay_multi_method">Metode</label>
+                        <select id="pay_multi_method" class="form-select" name="method" required>
+                            <option value="cash" selected>Cash</option>
                             <option value="transfer">Transfer</option>
                             <option value="qris">QRIS</option>
                         </select>
@@ -220,14 +240,14 @@
                         orderable: false,
                         searchable: false,
                         render: function(id, type, row) {
-                            if (row.status === 'lunas' || row.jumlah_tagihan <= 0) {
+                            if (row.status === 'lunas' || row.sisa_tagihan <= 0) {
                                 return '';
                             }
                             return `
           <input type="checkbox"
                  class="row-check"
                  value="${id}"
-                 data-amount="${row.jumlah_tagihan}" 
+                 data-amount="${row.sisa_tagihan}"
                   data-pelanggan="${row.id_pelanggan}">
         `;
                         }
@@ -255,8 +275,10 @@
                         name: 'tagihans.tahun'
                     },
                     {
-                        data: 'jumlah_tagihan',
-                        name: 'tagihans.jumlah_tagihan'
+                        data: 'sisa_tagihan',
+                        orderable: false,
+                        searchable: false,
+                        render: value => Number(value).toLocaleString('id-ID')
                     },
                     {
                         data: 'status',
@@ -311,6 +333,71 @@
                 window.location = @json(route('super.tagihans.unpaid.export'));
             });
 
+            const broadcastModal = new bootstrap.Modal(document.getElementById('broadcastModal'));
+            const $recipients = $('#broadcastRecipients');
+            const $sendBroadcast = $('#btnSendBroadcast');
+            const $closeBroadcast = $('#btnCloseBroadcast');
+
+            $('#btnBroadcastSelected').on('click', function() {
+                const ids = $(DT_SEL).find('.row-check:checked').map((_, input) => input.value).get();
+                if (!ids.length) {
+                    toastErr('Centang minimal satu tagihan.');
+                    return;
+                }
+
+                const $button = $(this).prop('disabled', true);
+                $.post(@json(route('super.tagihans.broadcast.preview')), { tagihan_ids: ids })
+                    .done(response => {
+                        $recipients.html(response.html);
+                        $sendBroadcast.prop('hidden', !$recipients.find('[data-broadcast-ids]').length);
+                        broadcastModal.show();
+                    })
+                    .fail(xhr => toastErr(xhr.responseJSON?.message || 'Pratinjau gagal dimuat.'))
+                    .always(() => $button.prop('disabled', false));
+            });
+
+            $recipients.on('click', '[data-copy-broadcast]', async function() {
+                const recipient = this.closest('[data-broadcast-recipient]');
+                const message = recipient.querySelector('[data-broadcast-message]');
+                const result = recipient.querySelector('[data-broadcast-result]');
+
+                try {
+                    await navigator.clipboard.writeText(message.textContent);
+                    result.textContent = 'Pesan disalin. Tempel di chat pelanggan.';
+                } catch {
+                    const selection = window.getSelection();
+                    const range = document.createRange();
+                    range.selectNodeContents(message);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    result.textContent = 'Salin teks yang dipilih, lalu tempel di chat pelanggan.';
+                }
+            });
+
+            $sendBroadcast.on('click', async function() {
+                const rows = $recipients.find('[data-broadcast-ids]').toArray();
+                $sendBroadcast.prop('disabled', true);
+                $closeBroadcast.prop('disabled', true);
+
+                try {
+                    for (const row of rows) {
+                        const result = $(row).find('[data-broadcast-result]').text('Mengirim…');
+                        try {
+                            const response = await $.post(@json(route('super.tagihans.broadcast.send')), {
+                                tagihan_ids: JSON.parse(row.dataset.broadcastIds)
+                            });
+                            result.addClass('text-success').text(response.message);
+                        } catch (xhr) {
+                            result.addClass('text-danger').text(xhr.responseJSON?.message || 'Status pengiriman belum diketahui.');
+                        }
+                        delete row.dataset.broadcastIds;
+                    }
+                } finally {
+                    $sendBroadcast.prop('hidden', true).prop('disabled', false);
+                    $closeBroadcast.prop('disabled', false);
+                }
+            });
+
 
 
             // === Modal Bayar ===
@@ -326,7 +413,8 @@
                     p = JSON.parse($(this).attr('data-payload') || '{}');
                 } catch (e) {}
                 $('#pay_tagihan_id').val(p.tagihan_id || '');
-                $('#pay_amount').val(p.default_amount || '');
+                $('#pay_amount').attr('max', p.default_amount).val(p.default_amount ?? '');
+                $('#pay_method').val('cash');
                 $('#pay_paid_at').val((new Date()).toISOString().slice(0, 10));
                 bsPayModal.show();
             });
@@ -392,6 +480,7 @@
 
             $('#pay_pelanggan').val(pelanggan);
             $('#totalAmount').text(total.toLocaleString('id-ID'));
+            $('#pay_multi_method').val('cash');
 
             new bootstrap.Modal('#payMultiModal').show();
         });

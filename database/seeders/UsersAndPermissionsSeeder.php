@@ -13,6 +13,8 @@ class UsersAndPermissionsSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(ServerSeeder::class);
+
         $guard = 'web';
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 

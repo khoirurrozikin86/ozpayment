@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PaymentStoreRequest;
+use App\Domain\Pembayarans\Queries\AnnualPaymentReport;
 use App\Domain\Pembayarans\Services\PaymentService;
 use App\Domain\Pembayarans\Queries\{PaymentTableQuery, PaymentLookupQuery};
 use App\Models\Pembayaran;
@@ -11,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 use App\Exports\PaymentsExport;
+use App\Exports\AnnualPaymentsExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,6 +23,26 @@ class PaymentController extends Controller
     {
         $users = User::orderBy('name')->get(['id', 'name']);
         return view('super.payments.index', compact('users'));
+    }
+
+    public function annualReport(Request $request, AnnualPaymentReport $report)
+    {
+        $filters = $request->validate([
+            'year' => ['nullable', 'integer', 'between:1901,2155'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'format' => ['nullable', 'in:xlsx'],
+        ]);
+        $year = (int) ($filters['year'] ?? now()->year);
+        $name = trim($filters['name'] ?? '');
+        $rows = $report->rows($request->user(), $year, $name);
+        $currentMonth = now()->month;
+        $months = [$currentMonth, ...array_values(array_diff(range(1, 12), [$currentMonth]))];
+
+        if (($filters['format'] ?? null) === 'xlsx') {
+            return Excel::download(new AnnualPaymentsExport($year, $rows, $months), "rekap-pembayaran-{$year}.xlsx");
+        }
+
+        return view('super.payments.annual', compact('year', 'name', 'rows', 'months'));
     }
 
     public function dt(Request $r, PaymentTableQuery $q)
@@ -150,7 +172,7 @@ class PaymentController extends Controller
             $tags = ($tagihansByPel[$p->id_pelanggan] ?? collect());
             $display = $tags->take(6);
             $out_count = $tags->where('status', 'belum')->count();
-            $out_sum   = (float) $tags->where('status', 'belum')->sum('jumlah_tagihan');
+            $out_sum   = (float) $tags->where('status', 'belum')->sum('sisa_tagihan');
 
             return (object)[
                 'id_pelanggan'   => $p->id_pelanggan,
@@ -188,14 +210,11 @@ class PaymentController extends Controller
         ]);
 
         try {
-            $payment = $svc->payMultiple($data);
+            $result = $svc->payMultiple($data);
 
             return response()->json([
                 'message' => 'Pembayaran kolektif berhasil',
-                'data' => [
-                    'payment_id' => $payment->id,
-                    'total'      => $payment->amount,
-                ]
+                'data' => $result
             ], Response::HTTP_CREATED);
         } catch (\Throwable $e) {
             return response()->json([

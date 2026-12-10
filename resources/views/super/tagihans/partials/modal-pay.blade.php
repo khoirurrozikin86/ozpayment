@@ -21,8 +21,12 @@
                                 value="{{ date('Y-m-d') }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Metode</label>
-                            <input type="text" class="form-control" name="method" placeholder="cash/transfer/qris">
+                            <label for="pay_method" class="form-label">Metode</label>
+                            <select id="pay_method" class="form-select" name="method" required>
+                                <option value="cash" selected>Cash</option>
+                                <option value="transfer">Transfer</option>
+                                <option value="qris">QRIS</option>
+                            </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Ref No</label>

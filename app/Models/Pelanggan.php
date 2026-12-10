@@ -34,4 +34,9 @@ class Pelanggan extends Model
     {
         return $this->belongsTo(\App\Models\Server::class, 'id_server', 'id');
     }
+
+    public function tagihans()
+    {
+        return $this->hasMany(Tagihan::class, 'id_pelanggan', 'id_pelanggan');
+    }
 }

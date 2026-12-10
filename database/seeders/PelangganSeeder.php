@@ -47,6 +47,10 @@ class PelangganSeeder extends Seeder
                 continue;
             }
 
+            if (!array_filter($data, fn ($value) => trim($value ?? '') !== '')) {
+                continue;
+            }
+
             // Minimal validasi kolom (harus 14 kolom)
             if (count($data) < 14) {
                 $this->command->warn("Baris dilewati karena jumlah kolom tidak sesuai: " . implode(',', $data));

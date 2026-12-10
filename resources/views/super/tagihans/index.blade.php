@@ -344,7 +344,8 @@
                     p = JSON.parse($(this).attr('data-payload') || '{}');
                 } catch (e) {}
                 $('#pay_tagihan_id').val(p.tagihan_id || '');
-                $('#pay_amount').val(p.default_amount || '');
+                $('#pay_amount').attr('max', p.default_amount).val(p.default_amount ?? '');
+                $('#pay_method').val('cash');
                 $('#pay_paid_at').val((new Date()).toISOString().slice(0, 10));
                 bsPayModal.show();
             });

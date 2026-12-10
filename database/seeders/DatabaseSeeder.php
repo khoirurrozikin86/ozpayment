@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             BulanSeeder::class,
             PaketSeeder::class,
-            ServerSeeder::class,
             PelangganSeeder::class,
         ]);
     }

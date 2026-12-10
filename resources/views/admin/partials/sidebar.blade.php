@@ -244,6 +244,15 @@
                                     <span>Pembayaran</span>
                                 </a>
                             </li>
+                            @hasanyrole('admin|super_admin')
+                                <li class="nav-item">
+                                    <a href="{{ route('super.payments.annual') }}"
+                                        class="nav-link {{ request()->routeIs('super.payments.annual') ? 'active' : '' }}"
+                                        @if (request()->routeIs('super.payments.annual')) aria-current="page" @endif>
+                                        Rekap Tahunan
+                                    </a>
+                                </li>
+                            @endhasanyrole
                         </ul>
                     </div>
                 </li>

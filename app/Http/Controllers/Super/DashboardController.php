@@ -17,11 +17,18 @@ class DashboardController extends Controller
 
     public function index(Request $r)
     {
-        $user       = $r->user();
+        $user = $r->user();
+        $canViewAll = $user->can('tagihans.view-all') || $user->hasRole('super_admin');
+        $servers = Server::query()
+            ->whereNotIn(DB::raw('UPPER(TRIM(lokasi))'), ['BREYON', 'TLOGO', 'PABELAN'])
+            ->when(! $canViewAll,
+                fn ($query) => $query->where('servers.id', $user->server_id));
 
-        // Base queries mengikuti scope forUser()
-        $tagihanQ    = Tagihan::query()->forUser($user);
-        $pembayaranQ = Pembayaran::query()->whereHas('tagihan', fn($q) => $q->forUser($user));
+        $serverIds = (clone $servers)->select('servers.id');
+        $visibleInvoices = fn ($query) => $query->whereHas('pelanggan',
+            fn ($customer) => $customer->whereIn('id_server', $serverIds));
+        $tagihanQ = $visibleInvoices(Tagihan::query());
+        $pembayaranQ = Pembayaran::query()->whereHas('tagihan', $visibleInvoices);
 
         // ====== 1) DETEKSI PERIODE AKTIF ======
         $today      = now();
@@ -51,65 +58,15 @@ class DashboardController extends Controller
             }
         }
 
-        // ====== 2) METRICS ======
-        // kalau mau: distinct user yang bayar bulan ini -> (clone $pembayaranQ)->whereBetween('paid_at', [$monthStart,$monthEnd])->distinct('user_id')->count('user_id');
-
-        // ✅ Total Users
-        $totalUsers = User::count();
-        if ($totalUsers === 0) {
-            // fallback: hitung user yang pernah buat pembayaran (kalau user table kosong)
-            $totalUsers = (clone $pembayaranQ)->distinct('user_id')->count('user_id');
-        }
-
-        // ✅ Total Pelanggan — kalau user super tampilkan semua,
-        // kalau bukan super dan user belum punya server_id, tampilkan 0.
-        if ($user->can('tagihans.view-all')) {
-            $totalPelanggan = Pelanggan::count();
-        } elseif ($user->server_id) {
-            $totalPelanggan = Pelanggan::where('id_server', $user->server_id)->count();
-        } else {
-            $totalPelanggan = 0;
-        }
-
-
-        // Pelanggan: hitung distinct dari tagihan yang terscope (paling konsisten)
-        // Total pelanggan (sesuai lokasi)
-        if ($user->can('tagihans.view-all')) {
-            // super: total semua + breakdown per lokasi
-            $totalPelanggan = Pelanggan::count();
-
-            $pelangganByLokasi = Pelanggan::select('id_server', DB::raw('COUNT(*) AS total'))
-                ->groupBy('id_server')
-                ->get()
-                ->map(function ($row) {
-                    $srv = Server::find($row->id_server);
-                    return (object)[
-                        'id'    => $row->id_server,
-                        'name'  => $srv->name ?? $srv->nama ?? ('Server #' . $row->id_server),
-                        'total' => (int) $row->total,
-                    ];
-                })
-                ->sortByDesc('total')
-                ->values();
-        } else {
-            // user biasa: hanya lokasi (server) miliknya
-            $totalPelanggan = $user->server_id
-                ? Pelanggan::where('id_server', $user->server_id)->count()
-                : 0;
-
-            $pelangganByLokasi = collect([
-                (object)[
-                    'id'    => $user->server_id,
-                    'name'  => optional(Server::find($user->server_id))->name
-                        ?? optional(Server::find($user->server_id))->nama
-                        ?? 'Lokasi Saya',
-                    'total' => (int) $totalPelanggan,
-                ]
-            ]);
-        }
-
-        // masukkan ke $metrics dan kirim $pelangganByLokasi ke view
-        $metrics['pelanggans'] = $totalPelanggan;
+        $totalUsers = User::whereIn('server_id', $serverIds)->count();
+        $pelangganByLokasi = Pelanggan::query()
+            ->join('servers', 'servers.id', '=', 'pelanggans.id_server')
+            ->whereIn('pelanggans.id_server', $serverIds)
+            ->selectRaw('servers.id, servers.lokasi AS name, COUNT(*) AS total')
+            ->groupBy('servers.id', 'servers.lokasi')
+            ->orderByDesc('total')
+            ->get();
+        $totalPelanggan = (int) $pelangganByLokasi->sum('total');
 
         // Tagihan periode aktif (bulan berjalan ATAU fallback periode terakhir)
         $tagihanAmountThisPeriod = (float) (clone $tagihanQ)
@@ -145,6 +102,7 @@ class DashboardController extends Controller
             ->where('tahun', $tahun)->where('id_bulan', $bulanStr)
             ->where('status', 'belum')->count();
 
+        $periodStart = $today->copy()->setDate($tahun, (int) $bulanStr, 1)->startOfDay();
         $metrics = [
             'users'                   => $totalUsers,
             'pelanggans'              => $totalPelanggan,
@@ -153,7 +111,7 @@ class DashboardController extends Controller
             'outstanding_total'       => $outstandingTotal,
             'paid_count_period'       => $paidCountThisPeriod,
             'unpaid_count_period'     => $unpaidCountThisPeriod,
-            'active_period_label'     => \Carbon\Carbon::createFromFormat('m', $bulanStr)->isoFormat('MMM Y'), // label untuk Blade
+            'active_period_label'     => $periodStart->isoFormat('MMM Y'),
             'active_period_bulan'     => $bulanStr,
             'active_period_tahun'     => $tahun,
             'is_fallback_period'      => !$hasTagihanThisMonth,
@@ -210,6 +168,31 @@ class DashboardController extends Controller
             ->take(5)
             ->values();
 
-        return view('super.dashboard', compact('metrics', 'trend', 'recentPayments', 'topAr', 'pelangganByLokasi'));
+        $revenuePeriod = null;
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
+            $additions = [
+                'NAMAR' => 2575000,
+                'BREYON' => 875000,
+                'TLOGO' => 525000,
+                'PABELAN' => 1200000,
+                'DEREKAN' => 1000000,
+                'WINET' => 600000,
+            ];
+            $expenses = [
+                'MyRep Doplang 1' => 450000,
+                'MyRep Doplang 2' => 450000,
+                'ASRI' => 600000,
+                'MyRep Lemi' => 450000,
+                'Indibis Lemi' => 660000,
+            ];
+            $revenuePeriod = [
+                'period_total' => $tagihanAmountThisPeriod,
+                'additions' => $additions,
+                'expenses' => $expenses,
+                'total' => $tagihanAmountThisPeriod + array_sum($additions) - array_sum($expenses),
+            ];
+        }
+
+        return view('super.dashboard', compact('metrics', 'trend', 'recentPayments', 'topAr', 'pelangganByLokasi', 'revenuePeriod'));
     }
 }

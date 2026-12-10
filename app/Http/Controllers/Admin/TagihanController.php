@@ -58,7 +58,7 @@ class TagihanController extends Controller
                         'update_url' => '',             // tidak dipakai
                         'payload'    => [
                             'tagihan_id' => $r->tagihan_id ?? $r->id,
-                            'default_amount' => $r->jumlah_tagihan, // boleh diubah user
+                            'default_amount' => $r->sisa_tagihan,
                             'no_tagihan' => $r->no_tagihan,
                         ],
                     ],
@@ -164,6 +164,7 @@ class TagihanController extends Controller
         $builder = $q->builder()->where('tagihans.status', 'belum');
 
         return DataTables::eloquent($builder)
+            ->addColumn('sisa_tagihan', fn ($r) => $r->sisa_tagihan)
             ->editColumn('jumlah_tagihan', fn($r) => number_format((float)$r->jumlah_tagihan, 2))
             ->editColumn('tgl_bayar', fn($r) => $r->tgl_bayar?->format('Y-m-d'))
             ->editColumn('updated_at', fn($r) => optional($r->updated_at)->format('Y-m-d H:i'))
@@ -177,7 +178,7 @@ class TagihanController extends Controller
                         'class'   => 'btn-pay-item', // ditangkap JS di blade
                         'payload' => [
                             'tagihan_id'     => $id,
-                            'default_amount' => $r->jumlah_tagihan,
+                            'default_amount' => $r->sisa_tagihan,
                             'no_tagihan'     => $r->no_tagihan,
                         ],
                         'update_url' => '',

@@ -42,13 +42,16 @@
                                 </div>
                                 <div class="text-end">
                                     <div class="small">{{ number_format((float) $tg->jumlah_tagihan, 2) }}</div>
-                                    <div class="mt-1">
-                                        <button class="btn btn-sm btn-primary btn-pay-now"
-                                            data-tagihan-id="{{ $tg->id }}"
-                                            data-amount="{{ (float) $tg->jumlah_tagihan }}" title="Bayar tagihan ini">
-                                            Bayar
-                                        </button>
-                                    </div>
+                                    @if ($tg->status === 'belum' && $tg->sisa_tagihan > 0)
+                                        <div class="small">Sisa Rp{{ number_format($tg->sisa_tagihan, 2, ',', '.') }}</div>
+                                        <div class="mt-1">
+                                            <button class="btn btn-sm btn-primary btn-pay-now"
+                                                data-tagihan-id="{{ $tg->id }}"
+                                                data-amount="{{ $tg->sisa_tagihan }}" title="Bayar tagihan ini">
+                                                Bayar
+                                            </button>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         @empty

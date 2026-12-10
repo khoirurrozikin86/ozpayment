@@ -7,13 +7,12 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TagihanTableQuery
 {
-    // app/Domain/Tagihans/Queries/TagihanTableQuery.php
-    public function builder(): \Illuminate\Database\Eloquent\Builder
+    public function builder(): Builder
     {
         /** @var \App\Models\User $user */
         $user = auth()->user();
 
-        return \App\Models\Tagihan::query()
+        return Tagihan::query()
             ->leftJoin('pelanggans', 'pelanggans.id_pelanggan', '=', 'tagihans.id_pelanggan')
             ->leftJoin('bulans', 'bulans.id_bulan', '=', 'tagihans.id_bulan')
             ->leftJoin('servers', 'servers.id', '=', 'pelanggans.id_server') // ⬅️ ganti di sini
@@ -36,10 +35,8 @@ class TagihanTableQuery
                 'tagihans.updated_at',
                 'tagihans.created_at',
             ])
-            // batasi data untuk user biasa
-            ->when(!$user->can('tagihans.view-all'), function ($q) use ($user) {
-                $q->where('pelanggans.id_server', $user->server_id); // ⬅️ ganti di sini
-            });
+            ->withSum('pembayarans as payments_total', 'amount')
+            ->forUser($user);
     }
 
 

@@ -194,6 +194,49 @@
         </div>
     </div>
 
+    @if ($revenuePeriod)
+        @php($rupiah = static fn ($amount) => 'Rp '.number_format($amount, 0, ',', '.'))
+        <section class="card mt-3" aria-labelledby="revenue-period-title">
+            <div class="card-body">
+                <h2 class="h6 mb-3" id="revenue-period-title">Revenue Period Total · {{ $metrics['active_period_label'] }}</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Rincian</th>
+                                <th scope="col" class="text-end">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Total Tagihan Periode</th>
+                                <td class="text-end text-nowrap">{{ $rupiah($revenuePeriod['period_total']) }}</td>
+                            </tr>
+                            @foreach ($revenuePeriod['additions'] as $location => $amount)
+                                <tr>
+                                    <th scope="row" class="fw-normal">Tambahan · {{ $location }}</th>
+                                    <td class="text-end text-nowrap text-success">+{{ $rupiah($amount) }}</td>
+                                </tr>
+                            @endforeach
+                            @foreach ($revenuePeriod['expenses'] as $expense => $amount)
+                                <tr>
+                                    <th scope="row" class="fw-normal">Pengurangan · {{ $expense }}</th>
+                                    <td class="text-end text-nowrap text-danger">−{{ $rupiah($amount) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light fw-bold">
+                                <th scope="row">Total bersih periode</th>
+                                <td class="text-end text-nowrap">{{ $rupiah($revenuePeriod['total']) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+    @endif
+
 @endsection
 
 

@@ -20,65 +20,45 @@ class PaymentService
         return ($this->create)(PaymentData::fromArray($payload));
     }
 
-
-
-
-    /**
-     * 🔥 MULTIPLE PAYMENT
-     * Banyak tagihan → 1 pembayaran
-     */
-    public function payMultiple(array $payload): Pembayaran
+    /** @return array{payment_id: int, total: float} */
+    public function payMultiple(array $payload): array
     {
         return DB::transaction(function () use ($payload) {
-
             $tagihans = Tagihan::whereIn('id', $payload['tagihan_ids'])
                 ->where('status', 'belum')
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
-            if ($tagihans->isEmpty()) {
-                throw new \Exception('Tidak ada tagihan valid');
-            }
+            $paymentId = null;
+            $total = 0.0;
+            $paidAt = $payload['paid_at'] ?? now()->toDateString();
 
-            $total = $tagihans->sum('sisa_tagihan');
-
-            if ($total <= 0) {
-                throw new \Exception('Total pembayaran tidak valid');
-            }
-
-            // 🔹 BUAT 1 PAYMENT
-            $payment = Pembayaran::create([
-                'tagihan_id' => $tagihans->first()->id, // 🔥 WAJIB
-                'amount'  => $total,
-                'method'  => $payload['method'],
-                'paid_at' => $payload['paid_at'] ?? now(),
-                'note'    => $payload['note'] ?? 'Pembayaran kolektif',
-                'user_id' => auth()->id(),
-            ]);
-
-            // 🔹 UPDATE SEMUA TAGIHAN
             foreach ($tagihans as $tagihan) {
-                Pembayaran::create([
-                    'tagihan_id' => $tagihan->id,
-                    'amount'     => $tagihan->sisa_tagihan,
-                    'paid_at'    => $payload['paid_at'] ?? now(),
-                    'method'     => $payload['method'],
-                    'user_id'    => auth()->id(),
-                ]);
+                $remaining = $tagihan->sisa_tagihan;
+                if ($remaining <= 0) {
+                    continue;
+                }
 
-                $tagihan->update([
-                    'status'    => 'lunas',
-                    'tgl_bayar' => now(),
+                $payment = $this->create([
+                    'tagihan_id' => $tagihan->id,
+                    'amount' => $remaining,
+                    'paid_at' => $paidAt,
+                    'method' => $payload['method'],
+                    'note' => $payload['note'] ?? 'Pembayaran kolektif',
+                    'user_id' => auth()->id(),
                 ]);
+                $paymentId ??= $payment->id;
+                $total += $remaining;
             }
 
-            return $payment;
+            if ($paymentId === null) {
+                throw new \RuntimeException('Tidak ada tagihan dengan sisa pembayaran.');
+            }
+
+            return ['payment_id' => $paymentId, 'total' => round($total, 2)];
         });
     }
-
-
-
-
 
     public function delete(Pembayaran $payment): void
     {

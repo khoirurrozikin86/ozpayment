@@ -70,6 +70,7 @@ class PaymentLookupQuery
                 'bulans.bulan as nama_bulan',
                 'tagihans.updated_at',
             ])
+            ->withSum('pembayarans as payments_total', 'amount')
             ->whereIn('tagihans.id_pelanggan', $pelangganIds)
             ->orderByRaw("CASE WHEN tagihans.status='belum' THEN 0 ELSE 1 END")
             ->orderByDesc('tagihans.updated_at');

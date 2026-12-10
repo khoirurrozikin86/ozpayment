@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Super\{RoleController, PermissionController, UserManageController, UserController};
+use App\Http\Controllers\Super\{DashboardController, RoleController, PermissionController, UserManageController, UserController};
 use App\Http\Controllers\Admin\{
     PortfolioController,
     SettingController,
@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\{
     ServerController,
     PelangganController,
     BulanController,
+    InvoiceBroadcastController,
     TagihanController,
     PaymentController
 };
@@ -21,7 +22,7 @@ Route::middleware(['auth'])
     ->prefix('super')->name('super.')->group(function () {
 
         // Dashboard
-        Route::view('/', 'super.dashboard')->name('dashboard')
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard')
             ->middleware('permission:dashboard.view');
 
         /* ===== Access Control ===== */
@@ -112,11 +113,15 @@ Route::middleware(['auth'])
         Route::middleware('permission:tagihans.view')->get('tagihans/unpaid', [TagihanController::class, 'unpaid'])->name('tagihans.unpaid');
         Route::middleware('permission:tagihans.view')->get('tagihans/unpaid/dt', [TagihanController::class, 'unpaidDt'])->name('tagihans.unpaid.dt');
         Route::middleware('permission:tagihans.view')->get('tagihans/unpaid/export/xlsx', [TagihanController::class, 'unpaidExport'])->name('tagihans.unpaid.export');
+        Route::middleware('permission:tagihans.view')->post('tagihans/unpaid/broadcast/preview', [InvoiceBroadcastController::class, 'preview'])->name('tagihans.broadcast.preview');
+        Route::middleware(['permission:tagihans.view', 'permission:tagihans.update'])->post('tagihans/unpaid/broadcast/send', [InvoiceBroadcastController::class, 'send'])->name('tagihans.broadcast.send');
 
         // PAYMENTS
         Route::middleware('permission:payments.view')->get('payments', [PaymentController::class, 'index'])->name('payments.index');
         Route::middleware('permission:payments.view')->get('payments/dt', [PaymentController::class, 'dt'])->name('payments.dt');
         Route::middleware('permission:payments.view')->get('payments/summary', [PaymentController::class, 'summary'])->name('payments.summary');
+        Route::middleware(['permission:payments.view', 'role:admin|super_admin'])
+            ->get('payments/annual', [PaymentController::class, 'annualReport'])->name('payments.annual');
         Route::middleware('permission:payments.view')->get('payments/export/xlsx', [PaymentController::class, 'export'])->name('payments.export');
 
         Route::middleware('permission:payments.create')->post('payments', [PaymentController::class, 'store'])->name('payments.store');

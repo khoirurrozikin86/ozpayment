@@ -56,7 +56,9 @@ class Tagihan extends Model
      * ===================== */
     public function getTotalPaidAttribute(): float
     {
-        return (float) $this->pembayarans()->sum('amount');
+        return (float) (array_key_exists('payments_total', $this->attributes)
+            ? $this->attributes['payments_total']
+            : $this->pembayarans()->sum('amount'));
     }
 
     public function getIsLunasAttribute(): bool
@@ -75,7 +77,7 @@ class Tagihan extends Model
     public function scopeForUser($query, \App\Models\User $user)
     {
         // Jika user punya permission view-all → tampilkan semua lokasi
-        if ($user->can('tagihans.view-all')) {
+        if ($user->can('tagihans.view-all') || $user->hasRole('super_admin')) {
             return $query;
         }
 
@@ -94,6 +96,6 @@ class Tagihan extends Model
     // app/Models/Tagihan.php
     public function getSisaTagihanAttribute(): float
     {
-        return max(0, (float) $this->jumlah_tagihan - $this->total_paid);
+        return max(0, round((float) $this->jumlah_tagihan - $this->total_paid, 2));
     }
 }

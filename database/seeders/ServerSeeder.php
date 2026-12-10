@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -13,15 +12,6 @@ class ServerSeeder extends Seeder
      */
     public function run(): void
     {
-        // Nonaktifkan foreign key checks sementara
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-
-        // Hapus semua data yang ada
-        DB::table('servers')->truncate();
-
-        // Aktifkan kembali foreign key checks
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
-
         $now = now(); // Waktu saat ini
 
         $servers = [
@@ -167,7 +157,8 @@ class ServerSeeder extends Seeder
             ]
         ];
 
-        DB::table('servers')->insert($servers);
+        // Tambahkan server yang belum ada dan pertahankan data server yang sudah tersimpan.
+        DB::table('servers')->upsert($servers, ['id'], ['id']);
 
         $this->command->info('Data server berhasil di-seed!');
     }
