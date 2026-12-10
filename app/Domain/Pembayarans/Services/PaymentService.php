@@ -24,11 +24,16 @@ class PaymentService
     public function payMultiple(array $payload): array
     {
         return DB::transaction(function () use ($payload) {
-            $tagihans = Tagihan::whereIn('id', $payload['tagihan_ids'])
+            $tagihans = Tagihan::forUser(auth()->user())
+                ->whereIn('id', $payload['tagihan_ids'])
                 ->where('status', 'belum')
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+
+            if ($tagihans->count() !== count(array_unique($payload['tagihan_ids']))) {
+                throw new \RuntimeException('Sebagian tagihan sudah lunas atau tidak tersedia untuk akun ini.');
+            }
 
             $paymentId = null;
             $total = 0.0;

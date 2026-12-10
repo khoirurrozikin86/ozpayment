@@ -28,6 +28,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()->hasRole('user') && $request->user()->can('payments.view')
+            && !$request->user()->hasAnyRole(['admin', 'super_admin'])) {
+            return redirect()->route('super.cashier');
+        }
+
         return redirect()->intended(route('super.dashboard', absolute: false));
     }
 

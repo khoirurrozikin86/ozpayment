@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\{
     ServerController,
     PelangganController,
     BulanController,
+    CashierController,
     InvoiceBroadcastController,
     TagihanController,
     PaymentController
@@ -115,6 +116,9 @@ Route::middleware(['auth'])
         Route::middleware('permission:tagihans.view')->get('tagihans/unpaid/export/xlsx', [TagihanController::class, 'unpaidExport'])->name('tagihans.unpaid.export');
         Route::middleware('permission:tagihans.view')->post('tagihans/unpaid/broadcast/preview', [InvoiceBroadcastController::class, 'preview'])->name('tagihans.broadcast.preview');
         Route::middleware(['permission:tagihans.view', 'permission:tagihans.update'])->post('tagihans/unpaid/broadcast/send', [InvoiceBroadcastController::class, 'send'])->name('tagihans.broadcast.send');
+
+        Route::middleware(['role:user', 'permission:payments.view', \Inertia\Middleware::class])
+            ->get('kasir', CashierController::class)->name('cashier');
 
         // PAYMENTS
         Route::middleware('permission:payments.view')->get('payments', [PaymentController::class, 'index'])->name('payments.index');

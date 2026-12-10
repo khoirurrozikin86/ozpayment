@@ -1,6 +1,10 @@
 {
+  "_index-CVfbrRYe.js": {
+    "file": "assets/index-CVfbrRYe.js",
+    "name": "index"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BvGtAWOW.css",
+    "file": "assets/app-DBN9xCsG.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -8,12 +12,27 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-ClrXXw6d.js",
+    "file": "assets/app-DzJibRG9.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
+    "imports": [
+      "_index-CVfbrRYe.js"
+    ],
     "css": [
-      "assets/app-BvGtAWOW.css"
+      "assets/app-DBN9xCsG.css"
+    ]
+  },
+  "resources/js/cashier.jsx": {
+    "file": "assets/cashier-DK9G-nli.js",
+    "name": "cashier",
+    "src": "resources/js/cashier.jsx",
+    "isEntry": true,
+    "imports": [
+      "_index-CVfbrRYe.js"
+    ],
+    "css": [
+      "assets/cashier-Bf9eeWNL.css"
     ]
   }
 }

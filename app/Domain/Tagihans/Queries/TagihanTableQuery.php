@@ -40,6 +40,13 @@ class TagihanTableQuery
     }
 
 
+    public function unpaid(?int $serverId): Builder
+    {
+        return $this->builder()
+            ->where('tagihans.status', 'belum')
+            ->when($serverId !== null, fn (Builder $query) => $query->where('pelanggans.id_server', $serverId));
+    }
+
     public function applyFilters($q, array $f)
     {
         return $q->when(($f['only_unpaid'] ?? null) === '1', fn($qq) => $qq->where('tagihans.status', 'belum'));

@@ -34,6 +34,16 @@
 
                     </div>
 
+                    <div class="mb-3">
+                        <label for="filter_server" class="form-label">Server</label>
+                        <select id="filter_server" class="form-select form-select-sm w-auto">
+                            <option value="">Semua server</option>
+                            @foreach ($servers as $server)
+                                <option value="{{ $server->id }}">{{ $server->lokasi ?: 'Server #' . $server->id }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                     <div class="table-responsive">
                         <table id="unpaid-table" class="table w-100">
                             <thead>
@@ -229,10 +239,16 @@
             }
 
             const DT_SEL = '#unpaid-table';
+            const $serverFilter = $('#filter_server');
             const dt = $(DT_SEL).DataTable({
                 processing: true,
                 serverSide: true,
-                ajax: @json(route('super.tagihans.unpaid.dt')),
+                ajax: {
+                    url: @json(route('super.tagihans.unpaid.dt')),
+                    data: function(data) {
+                        data.id_server = $serverFilter.val();
+                    }
+                },
                 columns: [
 
                     {
@@ -328,9 +344,17 @@
                 ]
             }).on('draw.dt', safeFeatherReplace);
 
-            // Export unpaid
+            $serverFilter.on('change', function() {
+                $(DT_SEL).find('#checkAll, .row-check').prop('checked', false);
+                dt.ajax.reload();
+            });
+
             $('#btnExport').on('click', function() {
-                window.location = @json(route('super.tagihans.unpaid.export'));
+                const url = new URL(@json(route('super.tagihans.unpaid.export')));
+                if ($serverFilter.val()) {
+                    url.searchParams.set('id_server', $serverFilter.val());
+                }
+                window.location = url.toString();
             });
 
             const broadcastModal = new bootstrap.Modal(document.getElementById('broadcastModal'));

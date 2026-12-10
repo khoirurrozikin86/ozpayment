@@ -9,6 +9,7 @@ use App\Domain\Tagihans\Services\TagihanService;
 use App\Models\Tagihan;
 use App\Models\Pelanggan;
 use App\Models\Bulan;
+use App\Models\Server;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Http\Request;
 use App\Exports\TagihansExport;
@@ -153,15 +154,24 @@ class TagihanController extends Controller
 
 
     /** Halaman khusus daftar tagihan status=belum */
-    public function unpaid()
+    public function unpaid(Request $request)
     {
-        return view('super.tagihans.unpaid'); // blade khusus yang sudah kita buat
+        $user = $request->user();
+        $servers = Server::query()
+            ->when(!$user->can('tagihans.view-all') && !$user->hasRole('super_admin'),
+                fn ($query) => $query->where('id', $user->server_id))
+            ->orderBy('lokasi')
+            ->orderBy('id')
+            ->get(['id', 'lokasi']);
+
+        return view('super.tagihans.unpaid', compact('servers'));
     }
 
     /** DataTables untuk tagihan belum lunas */
-    public function unpaidDt(TagihanTableQuery $q)
+    public function unpaidDt(Request $request, TagihanTableQuery $q)
     {
-        $builder = $q->builder()->where('tagihans.status', 'belum');
+        $filters = $request->validate(['id_server' => ['nullable', 'integer', 'min:1']]);
+        $builder = $q->unpaid($filters['id_server'] ?? null);
 
         return DataTables::eloquent($builder)
             ->addColumn('sisa_tagihan', fn ($r) => $r->sisa_tagihan)
@@ -203,8 +213,8 @@ class TagihanController extends Controller
     /** Export Excel untuk tagihan belum lunas */
     public function unpaidExport(Request $r, TagihanTableQuery $q)
     {
-        $builder = $q->builder()
-            ->where('tagihans.status', 'belum')
+        $filters = $r->validate(['id_server' => ['nullable', 'integer', 'min:1']]);
+        $builder = $q->unpaid($filters['id_server'] ?? null)
             ->orderByDesc('tagihans.updated_at');
 
         $filename = 'tagihans_unpaid_' . now()->format('Ymd_His') . '.xlsx';

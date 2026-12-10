@@ -3,7 +3,7 @@
         'name' => 'laravel/laravel',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'b9671a3ec13ffb844c3dc60a9c1e63b11a91bdcf',
+        'reference' => '136e999d909b603f3fa6290be0e856b313ffbdfd',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -403,6 +403,15 @@
                 0 => 'v12.32.5',
             ),
         ),
+        'inertiajs/inertia-laravel' => array(
+            'pretty_version' => 'v2.0.28',
+            'version' => '2.0.28.0',
+            'reference' => 'ca0d670779dc61437026e9ec7fd3b50c99625ac2',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../inertiajs/inertia-laravel',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
         'intervention/gif' => array(
             'pretty_version' => '4.2.2',
             'version' => '4.2.2.0',
@@ -448,7 +457,7 @@
         'laravel/laravel' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'b9671a3ec13ffb844c3dc60a9c1e63b11a91bdcf',
+            'reference' => '136e999d909b603f3fa6290be0e856b313ffbdfd',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
