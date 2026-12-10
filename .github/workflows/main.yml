@@ -1,75 +1,45 @@
-name: Deploy ozapi
+name: Laravel Deploy
 
 on:
   push:
-    branches: [add_payment, master]
-  workflow_dispatch:
+    branches:
+      - main
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-ozapi
+  group: erpgarment-deploy
   cancel-in-progress: false
-
-env:
-  TARGET_DIR: /var/www/laravel
 
 jobs:
   deploy:
-    runs-on: [self-hosted, linux, ozapi]
-    defaults:
-      run:
-        shell: bash
+    runs-on: self-hosted
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Check deployment target
+      - name: Deploy Laravel
+        shell: bash
         run: |
-          for tool in rsync php composer; do
-            command -v "$tool"
-          done
-          if [[ ! -w "$TARGET_DIR" || ! -r "$TARGET_DIR/.env" ]]; then
-            echo "::error::Runner requires write access to $TARGET_DIR and a readable production .env."
-            exit 1
-          fi
+          set -euo pipefail
+          cd /var/www/laravel
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+          echo "=== UPDATE SOURCE ==="
+          git fetch origin main
+          git reset --hard origin/main
 
-      - name: Build frontend
-        run: |
-          npm ci --include=dev
-          npm run build
+          echo "=== INSTALL DEPENDENCIES ==="
+          composer install --no-dev --optimize-autoloader --no-interaction
 
-      - name: Sync release files
-        run: |
-          rsync -a --no-owner --no-group --no-perms --delete \
-            --exclude='/.git/' \
-            --exclude='/.env' \
-            --exclude='/node_modules/' \
-            --exclude='/vendor/' \
-            --exclude='/storage/' \
-            --exclude='/bootstrap/cache/' \
-            --exclude='/public/storage' \
-            --exclude='/database/*.sqlite*' \
-            ./ "$TARGET_DIR/"
+          echo "=== CLEAR CACHE ==="
+          php artisan optimize:clear
 
-      - name: Install PHP dependencies and migrate
-        working-directory: ${{ env.TARGET_DIR }}
-        run: |
-          mkdir -p bootstrap/cache storage/app/public storage/framework/cache/data \
-            storage/framework/sessions storage/framework/views storage/logs
-          composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
-          php artisan config:clear
-          php artisan migrate --force
-          if [[ ! -L public/storage ]]; then
-            php artisan storage:link
-          fi
-          php artisan optimize
+          echo "=== CACHE CONFIG ==="
+          php artisan config:cache
+
+          echo "=== CACHE ROUTE ==="
+          php artisan route:cache
+
+          echo "=== CACHE VIEW ==="
+          php artisan view:cache
+
+          echo "=== DEPLOY SUCCESS ==="
