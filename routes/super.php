@@ -22,7 +22,7 @@ Route::middleware(['auth'])
     ->prefix('super')->name('super.')->group(function () {
 
         // Dashboard
-        Route::get('/', [DashboardController::class, 'index'])->name('dashboard')
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard.home')
             ->middleware('permission:dashboard.view');
 
         /* ===== Access Control ===== */
